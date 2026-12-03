@@ -68,4 +68,4 @@ For additional information about the function and its arguments, run:
 ?spider
 
 Additional methods include print(), summary(), plot(), and extract_models().
-```
+
