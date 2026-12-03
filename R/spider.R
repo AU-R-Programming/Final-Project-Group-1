@@ -1,3 +1,24 @@
+@param m Optional maximum number of candidate models
+#'   evaluated at each dimension after dimension 1.
+#' @param family Model family. Currently only "gaussian"
+#'   is supported.
+#' @param eval_func Function used to evaluate candidate
+#'   models. Defaults to AIC.
+#' @param seed Random seed used for reproducible sampling.
+#' @param quantile_type Type of quantile calculation,
+#'   from 1 to 9.
+#'
+#' @return A list containing candidate models, evaluation
+#'   criteria, retained model indices, screening information,
+#'   and thresholds.
+#'
+#' @examples
+#' set.seed(123)
+#' X <- matrix(rnorm(200 * 5), nrow = 200, ncol = 5)
+#' y <- rnorm(200)
+#' result <- spider(y, X, p_max = 2, q = 0.5)
+#'
+#' @export
 spider <- function(
     y,
     X,
