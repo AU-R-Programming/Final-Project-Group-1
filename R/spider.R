@@ -95,35 +95,82 @@ spider <- function(
   )
 
 
-  # 3. Fit every one-predictor model
+
+  # 3. Set up reproducible sampling
+
+  set.seed(seed)
+
+  evaluation_warnings <- character(0)
+
+  # Helper function to fit and evaluate one model
+
+  evaluate_subset <- function(predictor_ids) {
+
+    model_formula <- stats::reformulate(
+      predictor_names[predictor_ids],
+      response = "y"
+    )
+
+    result <- tryCatch({
+
+      fitted_model <- stats::lm(
+        model_formula,
+        data = model_data
+      )
+
+      score <- eval_func(fitted_model)
+
+      if (length(score) != 1 ||
+          !is.numeric(score) ||
+          !is.finite(score)) {
+
+        stop("Evaluation criterion must return one finite number.")
+      }
+
+      as.numeric(score)
+
+    }, error = function(e) {
+
+      evaluation_warnings <<- c(
+        evaluation_warnings,
+        conditionMessage(e)
+      )
+
+      Inf
+    })
+
+    result
+  }
+
+
+  # 4. Fit every one-predictor model
 
   group_1 <- matrix(
     seq_len(p),
     ncol = 1
   )
 
+  storage.mode(group_1) <- "integer"
+
   criteria_1 <- numeric(p)
 
   for (j in seq_len(p)) {
 
-    model_formula <- stats::reformulate(
-      predictor_names[j],
-      response = "y"
-    )
+    criteria_1[j] <- evaluate_subset(j)
 
-    fitted_model <- stats::lm(
-      model_formula,
-      data = model_data
-    )
-
-    criteria_1[j] <- eval_func(fitted_model)
   }
 
 
-  # 4. Screen predictors using the q-quantile
+  # 5. Screen predictors using the q-quantile
+
+  valid_1 <- is.finite(criteria_1)
+
+  if (!any(valid_1)) {
+    stop("No valid singleton models could be evaluated.")
+  }
 
   threshold_1 <- as.numeric(stats::quantile(
-    criteria_1,
+    criteria_1[valid_1],
     probs = q,
     type = quantile_type
   ))
@@ -133,13 +180,227 @@ spider <- function(
   )
 
 
-  # Temporary output for testing this first stage
+  # 6. Store the results from dimension 1
 
-  return(list(
-    group_1 = group_1,
-    criteria_1 = criteria_1,
-    threshold_1 = threshold_1,
-    id_screening = id_screening
-  ))
-}
+  group <- list()
+  criteria <- list()
+  selected_group <- list()
+  thresholds <- list()
 
+  group[["1"]] <- group_1
+  criteria[["1"]] <- criteria_1
+
+  selected_group[["1"]] <- which(
+    criteria_1 <= threshold_1
+  )
+
+  thresholds[["1"]] <- threshold_1
+
+  completed_depth <- 1L
+
+  stopping_reason <- "Reached p_max."
+
+
+  # 7. Grow models dimension by dimension
+
+  if (p_max >= 2) {
+
+    for (d in 2:p_max) {
+
+      previous_group <- group[[as.character(d - 1L)]]
+
+      previous_selected <- selected_group[[as.character(d - 1L)]]
+
+      # Stop if there are no retained parent models
+
+      if (length(previous_selected) == 0) {
+
+        stopping_reason <- paste(
+          "No retained parent models at dimension",
+          d - 1L
+        )
+
+        break
+      }
+
+
+      # Generate children from retained parents
+
+      candidate_list <- list()
+
+      k <- 1L
+
+      for (i in previous_selected) {
+
+        parent <- previous_group[i, , drop = TRUE]
+
+        for (j in id_screening) {
+
+          if (!(j %in% parent)) {
+
+            candidate_list[[k]] <- sort(c(parent, j))
+
+            k <- k + 1L
+
+          }
+        }
+      }
+
+
+      # Stop if no candidates were generated
+
+      if (length(candidate_list) == 0) {
+
+        stopping_reason <- paste(
+          "No valid candidates generated at dimension",
+          d
+        )
+
+        break
+      }
+
+
+      # Combine candidates into a matrix
+
+      candidate_matrix <- do.call(
+        rbind,
+        candidate_list
+      )
+
+      storage.mode(candidate_matrix) <- "integer"
+
+
+      # Remove duplicate candidate models
+
+      candidate_matrix <- unique(
+        as.data.frame(candidate_matrix)
+      )
+
+      candidate_matrix <- as.matrix(candidate_matrix)
+
+      storage.mode(candidate_matrix) <- "integer"
+
+
+      # Sort candidate rows canonically
+
+      candidate_matrix <- candidate_matrix[
+        do.call(order, as.data.frame(candidate_matrix)),
+        ,
+        drop = FALSE
+      ]
+
+
+      # Apply the candidate limit m
+
+      if (!is.null(m) && nrow(candidate_matrix) > m) {
+
+        selected_rows <- sample(
+          seq_len(nrow(candidate_matrix)),
+          size = m,
+          replace = FALSE
+        )
+
+        candidate_matrix <- candidate_matrix[
+          selected_rows,
+          ,
+          drop = FALSE
+        ]
+
+      }
+
+
+      # Evaluate every candidate model
+
+      criteria_d <- numeric(nrow(candidate_matrix))
+
+      for (i in seq_len(nrow(candidate_matrix))) {
+
+        criteria_d[i] <- evaluate_subset(
+          candidate_matrix[i, ]
+        )
+
+      }
+
+
+      # Calculate the dimension-specific threshold
+
+      valid_d <- is.finite(criteria_d)
+
+      group[[as.character(d)]] <- candidate_matrix
+      criteria[[as.character(d)]] <- criteria_d
+
+      completed_depth <- d
+
+      if (!any(valid_d)) {
+
+        selected_group[[as.character(d)]] <- integer(0)
+        thresholds[[as.character(d)]] <- NA_real_
+
+        stopping_reason <- paste(
+          "No valid candidate models at dimension",
+          d
+        )
+
+        break
+      }
+
+
+      threshold_d <- as.numeric(stats::quantile(
+        criteria_d[valid_d],
+        probs = q,
+        type = quantile_type
+      ))
+
+
+      # Retain candidates at or below the threshold
+
+      selected_group[[as.character(d)]] <- which(
+        criteria_d <= threshold_d
+      )
+
+      thresholds[[as.character(d)]] <- threshold_d
+
+
+      # Stop if no models were retained
+
+      if (length(selected_group[[as.character(d)]]) == 0) {
+
+        stopping_reason <- paste(
+          "No models retained at dimension",
+          d
+        )
+
+        break
+      }
+
+    }
+  }
+
+
+  # 8. Create the final result object
+
+  result <- list(
+    group = group,
+    criteria = criteria,
+    selected_group = selected_group,
+    id_screening = id_screening,
+    thresholds = thresholds,
+
+    meta = list(
+      p_max = p_max,
+      q = q,
+      m = m,
+      family = family,
+      criterion = deparse(substitute(eval_func)),
+      quantile_type = quantile_type,
+      seed = seed,
+      seed_rule = "Seed set once before candidate sampling.",
+      completed_depth = completed_depth,
+      stopping_reason = stopping_reason,
+      warnings = evaluation_warnings
+    )
+  )
+
+  class(result) <- "spider"
+
+  return(result)
