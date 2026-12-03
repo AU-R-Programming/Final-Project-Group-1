@@ -1,12 +1,12 @@
-## spider
+# spider
 
-# Description
+## Description
 
 The spider package implements the SPIDER algorithm for candidate model selection.
 
 The algorithm screens predictors and evaluates candidate models across different dimensions using an evaluation criterion. It identifies candidate models that meet the specified retention thresholds.
 
-# Installation
+## Installation
 
 You can install the package from GitHub using:
 
