@@ -117,11 +117,12 @@ spider <- function(
   set.seed(seed)
 
   evaluation_warnings <- character(0)
+  evaluation_count <- 0L
 
   # Helper function to fit and evaluate one model
 
   evaluate_subset <- function(predictor_ids) {
-
+    evaluation_count <<- evaluation_count + 1L
     model_formula <- stats::reformulate(
       predictor_names[predictor_ids],
       response = "y"
@@ -418,7 +419,8 @@ spider <- function(
       seed_rule = "Seed set once before candidate sampling.",
       completed_depth = completed_depth,
       stopping_reason = stopping_reason,
-      warnings = evaluation_warnings
+      warnings = evaluation_warnings,
+      evaluation_count = evaluation_count
     )
   )
 

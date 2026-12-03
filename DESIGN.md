@@ -62,3 +62,39 @@ Its main components are:
 - `criteria`: Evaluation scores corresponding to the candidate models.
 - `selected_group`: Indices of retained candidate models.
 - `id_screening
+
+## Rank-Weighted SPIDER Variant
+
+The package includes a second algorithm, `spider_rank_weighted()`, which implements a rank-weighted version of the baseline SPIDER algorithm. The original `spider()` function remains unchanged.
+
+When the number of candidate models exceeds the maximum candidate limit `m`, the rank-weighted version evaluates the candidate models and assigns sampling probabilities based on their evaluation ranks. Candidates with better (lower) criterion ranks receive higher sampling probabilities.
+
+The sampling weights are defined as:
+
+\[
+w_i = \frac{1}{\operatorname{rank}(C_i)^\gamma}
+\]
+
+where \(C_i\) is the evaluation criterion for candidate model \(i\), and \(\gamma\) controls the strength of the preference for better-ranked candidates.
+
+- When `gamma = 0`, all valid candidates receive equal weights.
+- Larger values of `gamma` place more emphasis on better-ranked candidates.
+- Invalid candidate evaluations are excluded from sampling.
+
+Ranks are used instead of applying a softmax directly to raw AIC values because raw criterion values can have different scales and may cause sampling probabilities to concentrate too heavily on one candidate.
+
+The rank-weighted function returns the same main result components as the baseline, with class `spider_rank_weighted`. Its metadata additionally records the value of `gamma` and identifies the algorithm variant.
+
+**Computational consideration:** Rank-weighted sampling requires evaluating candidates before sampling so that their ranks are known. Consequently, using the same value of `m` for both algorithms does not guarantee equal computational cost. Empirical comparisons must account for the total number of model evaluations performed by each method.
+## Initial Empirical Comparison
+
+Both algorithms were evaluated using the same simulated dataset, with `p_max = 3`, `q = 0.5`, and `seed = 2026`. The candidate limit was set to `m = 3`, and the rank-weighted variant used `gamma = 1`.
+
+| Method | Model evaluations |
+|---|---:|
+| Baseline SPIDER | 16 |
+| Rank-weighted SPIDER | 25 |
+
+The rank-weighted method performed 9 additional model evaluations, representing a 56.25% increase over the baseline. This occurred because rank-weighted sampling evaluates the candidate pool before selecting candidates.
+
+These results demonstrate why equal values of `m` do not necessarily represent equal computational budgets. A further comparison should use matched evaluation budgets before drawing conclusions about which method performs better.

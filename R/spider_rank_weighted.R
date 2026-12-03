@@ -101,12 +101,12 @@ spider_rank_weighted <- function(
     set.seed(seed)
 
     evaluation_warnings <- character(0)
-
+    evaluation_count <- 0L
 
     # Helper function to fit and evaluate one model
 
     evaluate_subset <- function(predictor_ids) {
-
+      evaluation_count <<- evaluation_count + 1L
       model_formula <- stats::reformulate(
         predictor_names[predictor_ids],
         response = "y"
@@ -390,5 +390,34 @@ spider_rank_weighted <- function(
           completed_depth <- d
         }
       }
+      result <- list(
+        group = group,
+        criteria = criteria,
+        selected_group = selected_group,
+        id_screening = id_screening,
+        thresholds = thresholds,
+
+        meta = list(
+          p_max = p_max,
+          q = q,
+          m = m,
+          gamma = gamma,
+          family = family,
+          criterion = deparse(substitute(eval_func)),
+          quantile_type = quantile_type,
+          seed = seed,
+          seed_rule = "Seed set once before candidate sampling.",
+          completed_depth = completed_depth,
+          stopping_reason = stopping_reason,
+          warnings = evaluation_warnings,
+          variant = "Rank-weighted SPIDER",
+          evaluation_count = evaluation_count
+        )
+      )
+
+      class(result) <- "spider_rank_weighted"
+
+      return(result)
 }
+
 
