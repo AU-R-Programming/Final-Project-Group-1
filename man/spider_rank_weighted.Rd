@@ -14,7 +14,8 @@ spider_rank_weighted(
   family = "gaussian",
   eval_func = stats::AIC,
   seed = 123,
-  quantile_type = 1
+  quantile_type = 1,
+  evaluation_budget = 16
 )
 }
 \arguments{
@@ -37,6 +38,9 @@ spider_rank_weighted(
 \item{seed}{Random seed for reproducible sampling.}
 
 \item{quantile_type}{Quantile calculation type, from 1 to 9.}
+
+\item{evaluation_budget}{Maximum total number of model evaluations,
+including singleton models.}
 }
 \value{
 An object of class "spider_rank_weighted".

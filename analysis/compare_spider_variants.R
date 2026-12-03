@@ -25,13 +25,17 @@ common_settings <- list(
 # Run baseline SPIDER
 baseline_result <- do.call(
   spider,
-  c(common_settings, list(m = 20))
+  c(common_settings, list(m = 3))
 )
 
 # Run rank-weighted SPIDER
 rank_weighted_result <- do.call(
   spider_rank_weighted,
-  c(common_settings, list(m = 20, gamma = 1))
+  c(common_settings, list(
+    m = 3,
+    gamma = 1,
+    evaluation_budget = 16
+  ))
 )
 
 # Display results

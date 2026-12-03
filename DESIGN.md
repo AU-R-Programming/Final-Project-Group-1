@@ -98,3 +98,16 @@ Both algorithms were evaluated using the same simulated dataset, with `p_max = 3
 The rank-weighted method performed 9 additional model evaluations, representing a 56.25% increase over the baseline. This occurred because rank-weighted sampling evaluates the candidate pool before selecting candidates.
 
 These results demonstrate why equal values of `m` do not necessarily represent equal computational budgets. A further comparison should use matched evaluation budgets before drawing conclusions about which method performs better.
+
+## Empirical Comparison: Baseline vs. Rank-Weighted SPIDER
+
+The baseline and Rank-Weighted SPIDER algorithms were compared using the same simulated dataset and a computational budget of 16 model evaluations per method.
+
+Both methods screened the same five predictors: 1, 3, 5, 6, and 10. The baseline algorithm completed all three search dimensions, while Rank-Weighted SPIDER completed two dimensions before exhausting its computational budget.
+
+| Method | Model Evaluations | Completed Depth |
+|---|---:|---:|
+| Baseline | 16 | 3 |
+| Rank-Weighted SPIDER | 16 | 2 |
+
+Under this equal computational budget, the baseline explored one additional model dimension. Rank-Weighted SPIDER used rank-based probabilities when selecting among evaluated candidate models, but its search depth was limited by the evaluation budget. These results illustrate a trade-off between candidate-selection strategy and search depth. This is one simulated comparison and does not establish that either method will always perform better.

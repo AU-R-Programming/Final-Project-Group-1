@@ -14,6 +14,8 @@
 #' @param eval_func Function used to evaluate candidate models.
 #' @param seed Random seed for reproducible sampling.
 #' @param quantile_type Quantile calculation type, from 1 to 9.
+#' @param evaluation_budget Maximum total number of model evaluations,
+#'   including singleton models.
 #'
 #' @return An object of class "spider_rank_weighted".
 #' @export
@@ -27,7 +29,8 @@ spider_rank_weighted <- function(
     family = "gaussian",
     eval_func = stats::AIC,
     seed = 123,
-    quantile_type = 1
+    quantile_type = 1,
+    evaluation_budget = 16
 ) {   # 1. Check the inputs
 
   if (!is.numeric(y) || !is.vector(y) || any(!is.finite(y))) {
@@ -81,7 +84,13 @@ spider_rank_weighted <- function(
       !quantile_type %in% 1:9) {
     stop("quantile_type must be an integer from 1 to 9.")
   }
-
+  if (length(evaluation_budget) != 1 ||
+      !is.numeric(evaluation_budget) ||
+      !is.finite(evaluation_budget) ||
+      evaluation_budget < 1 ||
+      evaluation_budget != as.integer(evaluation_budget)) {
+    stop("evaluation_budget must be a positive integer.")
+  }
     # 2. Prepare the predictor names and data
 
     p <- ncol(X)
@@ -153,13 +162,16 @@ spider_rank_weighted <- function(
       storage.mode(group_1) <- "integer"
 
       criteria_1 <- numeric(p)
+      n_singletons <- min(p, evaluation_budget)
 
-      for (j in seq_len(p)) {
-
+      for (j in seq_len(n_singletons)) {
         criteria_1[j] <- evaluate_subset(j)
-
       }
-
+      if (n_singletons < p) {
+        stop(
+          "The evaluation budget is too small to evaluate all singleton predictors."
+        )
+      }
 
       # 5. Screen predictors using the q-quantile
 
@@ -293,18 +305,34 @@ spider_rank_weighted <- function(
           ]
 
 
-          # Evaluate all unique candidates before sampling
+          # Evaluate a random subset within the remaining computational budget
+          remaining_budget <- evaluation_budget - evaluation_count
+
+          if (remaining_budget <= 0L) {
+            stopping_reason <- "Computational budget exhausted."
+            break
+          }
+
+          n_evaluate <- min(nrow(candidate_matrix), remaining_budget)
+
+          if (nrow(candidate_matrix) > n_evaluate) {
+            evaluation_rows <- sample(
+              seq_len(nrow(candidate_matrix)),
+              size = n_evaluate,
+              replace = FALSE
+            )
+
+            candidate_matrix <- candidate_matrix[
+              evaluation_rows, ,
+              drop = FALSE
+            ]
+          }
 
           all_criteria <- numeric(nrow(candidate_matrix))
 
           for (i in seq_len(nrow(candidate_matrix))) {
-
-            all_criteria[i] <- evaluate_subset(
-              candidate_matrix[i, ]
-            )
-
+            all_criteria[i] <- evaluate_subset(candidate_matrix[i, ])
           }
-
 
           # Apply rank-weighted candidate sampling
           if (!is.null(m) && nrow(candidate_matrix) > m) {
@@ -411,7 +439,8 @@ spider_rank_weighted <- function(
           stopping_reason = stopping_reason,
           warnings = evaluation_warnings,
           variant = "Rank-weighted SPIDER",
-          evaluation_count = evaluation_count
+          evaluation_count = evaluation_count,
+          evaluation_budget = evaluation_budget
         )
       )
 
