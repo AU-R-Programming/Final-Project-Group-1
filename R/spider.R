@@ -1,4 +1,14 @@
-@param m Optional maximum number of candidate models
+
+#' Spider Algorithm for Candidate Model Selection
+#'
+#' Applies the SPIDER algorithm to screen predictors and
+#' evaluate candidate models across different dimensions.
+#'
+#' @param y Response variable.
+#' @param X Matrix of candidate predictors.
+#' @param p_max Maximum dimension of candidate models.
+#' @param q Quantile used to determine retention thresholds.
+#' @param m Optional maximum number of candidate models
 #'   evaluated at each dimension after dimension 1.
 #' @param family Model family. Currently only "gaussian"
 #'   is supported.
@@ -8,10 +18,15 @@
 #' @param quantile_type Type of quantile calculation,
 #'   from 1 to 9.
 #'
-#' @return A list containing candidate models, evaluation
-#'   criteria, retained model indices, screening information,
-#'   and thresholds.
-#'
+#' @return An object of class "spider", containing:
+#'   \describe{
+#'     \item{group}{Candidate predictor matrices by dimension.}
+#'     \item{criteria}{Evaluation scores for each candidate.}
+#'     \item{selected_group}{Indices of retained candidates.}
+#'     \item{id_screening}{Predictors retained during screening.}
+#'     \item{thresholds}{Retention thresholds by dimension.}
+#'     \item{meta}{Algorithm settings and stopping information.}
+#'   }
 #' @examples
 #' set.seed(123)
 #' X <- matrix(rnorm(200 * 5), nrow = 200, ncol = 5)
@@ -19,6 +34,7 @@
 #' result <- spider(y, X, p_max = 2, q = 0.5)
 #'
 #' @export
+
 spider <- function(
     y,
     X,
@@ -176,16 +192,21 @@ spider <- function(
   ))
 
   id_screening <- which(
-    criteria_1 <= threshold_1
+    valid_1 & criteria_1 <= threshold_1
   )
 
 
   # 6. Store the results from dimension 1
 
-  group <- list()
-  criteria <- list()
-  selected_group <- list()
-  thresholds <- list()
+  dimension_names <- as.character(seq_len(p_max))
+
+  group <- setNames(vector("list", p_max), dimension_names)
+
+  criteria <- setNames(vector("list", p_max), dimension_names)
+
+  selected_group <- setNames(vector("list", p_max), dimension_names)
+
+  thresholds <- setNames(vector("list", p_max), dimension_names)
 
   group[["1"]] <- group_1
   criteria[["1"]] <- criteria_1
@@ -404,3 +425,4 @@ spider <- function(
   class(result) <- "spider"
 
   return(result)
+}
