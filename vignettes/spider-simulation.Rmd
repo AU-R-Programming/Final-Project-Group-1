@@ -1,0 +1,74 @@
+---
+title: "spider-simulation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{spider-simulation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(spider)
+```
+## Introduction
+
+This vignette demonstrates how to use the spider package with simulated data. We will generate a response variable and a matrix of predictors, run the SPIDER algorithm, and examine the resulting candidate models.
+
+The purpose of this example is to demonstrate the package workflow using reproducible simulated data.
+
+## Generating Data
+
+First, we generate a response variable and five predictor variables. We use set.seed() so that the simulation can be reproduced.
+
+```{r}
+set.seed(2026)
+
+n <- 100
+p <- 5
+
+X <- matrix(rnorm(n * p), nrow = n, ncol = p)
+
+y <- 2 + 1.5 * X[, 1] - 0.8 * X[, 2] + rnorm(n)
+```
+The predictor matrix contains 100 observations and five predictors. The response variable is generated using the first two predictors, along with random error.
+
+## Running the SPIDER Algorithm
+
+We now apply the spider() function to the simulated data.
+```{r}
+result <- spider(
+  y = y,
+  X = X,
+  p_max = 2,
+  q = 0.5,
+  seed = 2026
+)
+
+print(result)
+```
+Here, p_max = 2 means the search evaluates models up to dimension two, and q = 0.5 specifies the retention fraction.
+
+## Examining the Results
+
+We can use the summary and plotting methods to examine the search results.
+
+```{r}
+summary(result)
+```
+```{r}
+plot(result)
+```
+
+We can also extract the candidate models into a data frame.
+
+```{r}
+extract_models(result)
+```
+This provides a convenient way to inspect the candidate models, their dimensions, evaluation criteria, and retention status.

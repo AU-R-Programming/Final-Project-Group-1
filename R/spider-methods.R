@@ -150,7 +150,7 @@ plot.spider <- function(x, ...) {
     ...
   )
 
-  axis(1, at = seq_len(completed))
+  graphics::axis(1, at = seq_len(completed))
 
   invisible(x)
 }

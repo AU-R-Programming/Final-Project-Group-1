@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(spiderGroup1)
+library(spider)
 
-test_check("spiderGroup1")
+test_check("spider")

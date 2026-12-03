@@ -200,13 +200,13 @@ spider <- function(
 
   dimension_names <- as.character(seq_len(p_max))
 
-  group <- setNames(vector("list", p_max), dimension_names)
+  group <- stats::setNames(vector("list", p_max), dimension_names)
 
-  criteria <- setNames(vector("list", p_max), dimension_names)
+  criteria <- stats::setNames(vector("list", p_max), dimension_names)
 
-  selected_group <- setNames(vector("list", p_max), dimension_names)
+  selected_group <- stats::setNames(vector("list", p_max), dimension_names)
 
-  thresholds <- setNames(vector("list", p_max), dimension_names)
+  thresholds <- stats::setNames(vector("list", p_max), dimension_names)
 
   group[["1"]] <- group_1
   criteria[["1"]] <- criteria_1

@@ -1,0 +1,86 @@
+---
+title: "spider-college"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{spider-college}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup}
+library(spider)
+```
+
+# Introduction
+
+This vignette demonstrates how to apply the SPIDER algorithm to a real dataset. We use the College dataset from the ISLR package and examine out-of-state tuition as the response variable.
+
+# Preparing the Data
+
+The College dataset contains information about 777 colleges. Our response variable is `Outstate`, which represents out-of-state tuition.
+
+```{r college-data}
+data("College", package = "ISLR")
+
+y <- College$Outstate
+
+numeric_variables <- vapply(College, is.numeric, logical(1))
+numeric_variables["Outstate"] <- FALSE
+
+X <- as.matrix(College[, numeric_variables])
+
+dim(X)
+head(X)
+```
+
+We use the numeric variables other than `Outstate` as predictors. This ensures that the response variable is not accidentally included among the predictors.
+
+# Running SPIDER
+
+We apply SPIDER with a maximum model dimension of two and a retention fraction of 0.5.
+
+```{r spider-analysis}
+college_result <- spider(
+  y = y,
+  X = X,
+  p_max = 2,
+  q = 0.5,
+  m = 50,
+  seed = 2026
+)
+
+print(college_result)
+```
+
+# Examining the Results
+
+We can summarize the results to see how many candidate models were evaluated and retained at each dimension.
+
+```{r spider-summary}
+summary(college_result)
+```
+
+We can also visualize the results.
+
+```{r spider-plot}
+plot(college_result)
+```
+
+Finally, we extract the candidate models into a data frame.
+
+```{r extract-models}
+college_models <- extract_models(college_result)
+
+head(college_models)
+```
+
+# Conclusion
+
+This example demonstrates how the SPIDER algorithm can be applied to real college data. The algorithm screens individual predictors, generates candidate models, evaluates them using AIC, and retains models according to the specified retention threshold.
