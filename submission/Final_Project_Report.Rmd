@@ -14,8 +14,8 @@ This report presents our implementation and evaluation of the SPIDER algorithm f
 The SPIDER package is available from our public GitHub repository.
 
 ```{r}
-# Install using devtools
-devtools::install_github("saragwright/Final-Project-Group-1")
+#Install repository from github
+devtools::install_github("AU-R-Programming/Final-Project-Group-1")
 
 library(spider)
 ```
@@ -45,7 +45,7 @@ print(example_result)
 The following section includes our reproducible simulation analysis.
 
 ```{r, echo=FALSE, results='asis'}
-sim_lines <- readLines("vignettes/spider-simulation.Rmd")
+sim_lines <- readLines("../vignettes/spider-simulation.Rmd")
 sim_end <- which(sim_lines == "---")[2]
 cat(knitr::knit_child(text = sim_lines[(sim_end + 1):length(sim_lines)],
                       quiet = TRUE))
@@ -56,7 +56,7 @@ cat(knitr::knit_child(text = sim_lines[(sim_end + 1):length(sim_lines)],
 The following section includes our College dataset analysis.
 
 ```{r, echo=FALSE, results='asis'}
-college_lines <- readLines("vignettes/spider-college.Rmd")
+college_lines <- readLines("../vignettes/spider-college.Rmd")
 college_end <- which(college_lines == "---")[2]
 cat(knitr::knit_child(text = college_lines[(college_end + 1):length(college_lines)],
                       quiet = TRUE))

@@ -14,7 +14,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-```{r setup}
+```{r college-setup}
 library(spider)
 ```
 
@@ -62,7 +62,7 @@ dim(X_test)
 
 # Running SPIDER
 
-We apply SPIDER with a maximum model dimension of two and a retention fraction of 0.5.
+We apply SPIDER with a maximum model dimension of three and a retention fraction of 0.5.
 ```{r}
 college_result <- spider(
   y = y_train,
@@ -95,6 +95,19 @@ college_rashomon$delta_AIC <-
   college_rashomon$criterion - best_aic
 
 college_rashomon
+
+# Model search summary
+
+college_model_summary <- data.frame(
+  Category = c("Evaluated", "Retained", "Rashomon"),
+  Number_of_Models = c(
+    nrow(college_models),
+    sum(college_models$selected),
+    nrow(college_rashomon)
+  )
+)
+
+college_model_summary
 ```
 # Refit Model and Calculate Test RMSE
 
@@ -137,10 +150,19 @@ college_rmse
 # Creating predictor frequency table
 
 ```{r}
+all_predictors <- colnames(X_train)
+
 predictor_frequency <- data.frame(
-  Predictor = predictor_names,
-  Frequency = 1
+  Predictor = all_predictors,
+  Frequency = 0
 )
+
+for (model in college_rashomon$predictors) {
+  indices <- as.integer(strsplit(model, ",")[[1]])
+
+  predictor_frequency$Frequency[indices] <-
+    predictor_frequency$Frequency[indices] + 1
+}
 
 predictor_frequency
 ```
