@@ -28,7 +28,7 @@ print.spider <- function(x, ...) {
 
     cat(
       "Dimension", d, ":",
-      evaluated, "evaluated,",
+      evaluated, "stored,",
       retained, "retained\n"
     )
   }
