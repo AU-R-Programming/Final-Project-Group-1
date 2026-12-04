@@ -65,3 +65,18 @@ test_that("negative gamma is rejected", {
     "gamma must be a finite, nonnegative number"
   )
 })
+
+test_that("large gamma selects two distinct candidate models", {
+  set.seed(42)
+  X <- matrix(rnorm(120), nrow = 40, ncol = 3)
+  y <- 3 * X[, 1] + X[, 2] + rnorm(40)
+
+  result <- spider_rank_weighted(
+    y = y, X = X, p_max = 2, q = 1,
+    m = 2, gamma = 2000, evaluation_budget = 6
+  )
+
+  pairs <- result$group[["2"]]
+  expect_equal(nrow(pairs), 2L)
+  expect_equal(nrow(unique(pairs)), 2L)
+})
