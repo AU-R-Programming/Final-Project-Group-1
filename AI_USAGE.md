@@ -1,10 +1,3 @@
----
-
-editor_options: 
-  markdown: 
-    wrap: sentence
----
-
 # AI Usage and Links
 
 ## Sara Wright
