@@ -1,0 +1,126 @@
+---
+title: "Final_Project_Report"
+output: html_document
+---
+
+---
+title: "SPIDER Final Project Report"
+author: "SPIDER Group 1"
+output: html_document
+---
+
+# Introduction
+
+This report presents our implementation and evaluation of the SPIDER algorithm for candidate model selection. We examine its behavior through a reproducible simulation study and an application to the College dataset. We also compare the baseline algorithm with our rank-weighted variant.
+
+# Package Installation and Example
+
+The SPIDER package is available from our public GitHub repository.
+
+```{r}
+# Install using devtools
+devtools::install_github("saragwright/Final-Project-Group-1")
+
+library(spider)
+```
+
+A basic example of the baseline algorithm is:
+
+```{r}
+set.seed(2026)
+X_example <- matrix(rnorm(250 * 12), nrow = 250)
+y_example <- 1 + X_example[, 1] - 0.5 * X_example[, 2] +
+  rnorm(250)
+
+example_result <- spider(
+  y = y_example,
+  X = X_example,
+  p_max = 3,
+  q = 0.5,
+  m = 10,
+  seed = 2026
+)
+
+print(example_result)
+```
+
+# Simulation Study
+
+The following section includes our reproducible simulation analysis.
+
+```{r, echo=FALSE, results='asis'}
+sim_lines <- readLines("vignettes/spider-simulation.Rmd")
+sim_end <- which(sim_lines == "---")[2]
+cat(knitr::knit_child(text = sim_lines[(sim_end + 1):length(sim_lines)],
+                      quiet = TRUE))
+```
+
+# Real-Data Analysis: College
+
+The following section includes our College dataset analysis.
+
+```{r, echo=FALSE, results='asis'}
+college_lines <- readLines("vignettes/spider-college.Rmd")
+college_end <- which(college_lines == "---")[2]
+cat(knitr::knit_child(text = college_lines[(college_end + 1):length(college_lines)],
+                      quiet = TRUE))
+```
+
+# Baseline and Rank-Weighted SPIDER Comparison
+
+## Rank-Weighted Selection Rule
+
+Our group implemented a rank-weighted version of SPIDER as a separate algorithm while preserving the original baseline implementation.
+
+The variant assigns selection probabilities according to the rank of each evaluated candidate model:
+
+\[
+w_i = \frac{1}{\operatorname{rank}(C_i)^\gamma}
+\]
+
+The weights are normalized to obtain probabilities:
+
+\[
+P_i = \frac{w_i}{\sum_j w_j}
+\]
+
+Here, \(C_i\) represents a candidate model's criterion value, and the best-ranked model receives the greatest weight. The parameter \(\gamma\) controls how strongly selection favors higher-ranked models. Smaller values produce more even probabilities, while larger values place more emphasis on the highest-ranked candidates.
+
+A rank-based rule uses the ordering of criterion values rather than their raw numerical differences. By comparison, a softmax rule based directly on raw AIC values can become overly concentrated on one model when criterion differences are large.
+
+## Implementation and Evaluation
+
+The rank-weighted implementation is provided separately from the baseline algorithm. It includes its own selection procedure and returns model-search information, including evaluated candidates, retained candidates, screening information, and stopping information.
+
+We compared both methods using the same simulated dataset and a computational budget of 16 model evaluations per method.
+
+| Method | Model Evaluations | Completed Depth |
+|---|---:|---:|
+| Baseline | 16 | 3 |
+| Rank-Weighted SPIDER | 16 | 2 |
+
+Both methods screened the same five predictors: 1, 3, 5, 6, and 10.
+
+Under this equal computational budget, the baseline completed one additional search dimension. Rank-Weighted SPIDER exhausted its evaluation budget before reaching the third dimension.
+
+These results illustrate a trade-off between candidate-selection strategy and search depth. This single simulated comparison does not establish that either method will consistently outperform the other.
+
+# Limitations
+
+The results are based on particular simulated data and one train-test split of the College dataset. Different data, random splits, or algorithm settings may produce different results. AIC-based model selection does not establish causal relationships, and a single model in the final Rashomon subset does not demonstrate the presence of multiple similarly performing models.
+
+# Bug Reporting
+
+Potential bugs or issues with the package can be reported through the Issues tab of our public GitHub repository.
+
+# Division of Labor
+
+This project was completed collaboratively by Sara and Fionn. Both members contributed to the development and evaluation of the SPIDER package, including algorithm implementation, testing, documentation, simulation analysis, real-data analysis, and preparation of the final report. Sara wrote the code for the spider algorithm and variant. Testing was performed by both Sara and Fionn. Fionn reviewed all code and changed any errors that were found.
+
+# Reproducibility
+
+The analyses use fixed random seeds where stochastic procedures are involved. The package includes tests and documentation to support reproducibility.
+
+```{r}
+sessionInfo()
+```

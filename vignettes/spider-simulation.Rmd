@@ -69,7 +69,13 @@ setting = c("Narrow", "Moderate", "Broad"),
 
 results <- vector("list", nrow(settings))
 
+results <- vector("list", nrow(settings))
+computation_time <- numeric(nrow(settings))
+
 for (i in seq_len(nrow(settings))) {
+
+  start_time <- Sys.time()
+
   results[[i]] <- spider(
     y = y,
     X = X,
@@ -78,11 +84,13 @@ for (i in seq_len(nrow(settings))) {
     m = settings$m[i],
     seed = 2026
   )
+
+  computation_time[i] <- as.numeric(
+    difftime(Sys.time(), start_time, units = "secs")
+  )
 }
 
 names(results) <- settings$setting
-
-results
 ```
 
 ```{r}
@@ -92,6 +100,7 @@ comparison <- data.frame(
   Setting = names(results),
   q = settings$q,
   m = settings$m,
+  Computation_Time_Seconds = computation_time,
   Models_Evaluated = sapply(results, function(x) {
     sum(lengths(x$group))
   }),
