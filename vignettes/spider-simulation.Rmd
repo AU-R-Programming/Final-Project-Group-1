@@ -245,3 +245,38 @@ The mean pairwise Jaccard distances were 0.7333, 0.8022, and 0.8622 for Narrow, 
 Using an AIC tolerance of 2, each configuration produced one model in its final Rashomon subset. The Narrow model selected predictors 2, 4, and 6, while the Moderate model selected predictors 2, 3, and 5. Both recovered predictors from the first two signal blocks but missed the third. The Broad model selected predictors 2, 5, and 9, recovering all three underlying signal blocks.
 
 Overall, broader exploration evaluated and retained more candidate models, produced greater model diversity, and recovered all three signal blocks in this simulation. Narrower exploration used fewer model evaluations but missed one underlying signal block. These findings illustrate a trade-off between computational effort and exploration. Because this is one simulated dataset, the results do not establish that the Broad configuration will always perform better.
+
+## Stability Analysis
+
+In addition to the baseline SPIDER algorithm, we implemented a stability analysis feature. This feature repeatedly applies SPIDER to random subsamples of the observations to examine how consistently predictors appear in retained models.
+
+For each repetition, 80% of the observations are sampled without replacement. SPIDER is then applied to the subsample, and the predictors appearing in retained models are recorded.
+
+The selection frequency for each predictor is calculated as the number of repetitions in which it appeared in at least one retained model divided by the total number of repetitions.
+
+Higher selection frequencies indicate that a predictor was selected more consistently across the repeated subsamples. This provides an additional way to examine the robustness of the model-search results.
+
+### Example
+
+```{r stability-analysis}
+stability_result <- spider_stability(
+  y = y,
+  X = X,
+  n_repeats = 20,
+  sample_prop = 0.8,
+  p_max = 2,
+  q = 0.5,
+  seed = 123
+)
+
+stability_result$predictor_summary
+```
+
+### Stability Visualization
+
+```{r stability-plot, fig.width=7, fig.height=5}
+plot(stability_result)
+```
+
+This analysis measures consistency of predictor inclusion across subsamples. It does not establish that a predictor has a true causal or independent effect.
+

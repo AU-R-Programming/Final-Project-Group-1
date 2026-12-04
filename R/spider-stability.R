@@ -174,7 +174,7 @@ plot.spider_stability <- function(x, ...) {
 
   results <- x$predictor_summary
 
-  barplot(
+  graphics::barplot(
     results$selection_frequency,
     names.arg = results$predictor,
     ylim = c(0, 1),
