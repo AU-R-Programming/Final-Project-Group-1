@@ -25,50 +25,214 @@ The purpose of this example is to demonstrate the package workflow using reprodu
 
 ## Generating Data
 
-First, we generate a response variable and five predictor variables. We use set.seed() so that the simulation can be reproduced.
+First, we generate 250 observations and 12 predictors. We use set.seed() so that the simulation can be reproduced.
 
 ```{r}
 set.seed(2026)
 
-n <- 100
-p <- 5
+n <- 250
 
-X <- matrix(rnorm(n * p), nrow = n, ncol = p)
+# Generate three underlying signals
+z1 <- rnorm(n)
+z2 <- rnorm(n)
+z3 <- rnorm(n)
 
-y <- 2 + 1.5 * X[, 1] - 0.8 * X[, 2] + rnorm(n)
+# Create three blocks of strongly correlated predictors
+X1 <- sapply(1:3, function(j) z1 + rnorm(n, sd = 0.35))
+X2 <- sapply(1:3, function(j) z2 + rnorm(n, sd = 0.35))
+X3 <- sapply(1:3, function(j) z3 + rnorm(n, sd = 0.35))
+
+# Add three unrelated noise predictors
+X_noise <- matrix(rnorm(n * 3), nrow = n, ncol = 3)
+
+# Combine all predictors
+X <- cbind(X1, X2, X3, X_noise)
+
+colnames(X) <- paste0("X", 1:12)
+
+# Generate response from the three underlying signals
+y <- 2 + 1.5 * z1 - 1.2 * z2 + 0.8 * z3 + rnorm(n)
 ```
-The predictor matrix contains 100 observations and five predictors. The response variable is generated using the first two predictors, along with random error.
+The simulated dataset contains 250 observations and 12 predictors. Predictors X1–X3 represent the first underlying signal, X4–X6 represent the second, and X7–X9 represent the third. Predictors X10–X12 are unrelated noise variables. The response is generated from all three underlying signals, plus random error. Because predictors within each block are strongly correlated, different predictor combinations may represent similar information.
 
 ## Running the SPIDER Algorithm
 
-We now apply the spider() function to the simulated data.
+We compare three combinations of q and m to examine how
+the retention fraction and candidate-model limit affect
+the search.
 ```{r}
-result <- spider(
-  y = y,
-  X = X,
-  p_max = 2,
-  q = 0.5,
-  seed = 2026
+settings <- data.frame( 
+setting = c("Narrow", "Moderate", "Broad"),
+  q = c(0.25, 0.50, 0.75),
+  m = c(5, 10, 15)
 )
 
-print(result)
+results <- vector("list", nrow(settings))
+
+for (i in seq_len(nrow(settings))) {
+  results[[i]] <- spider(
+    y = y,
+    X = X,
+    p_max = 3,
+    q = settings$q[i],
+    m = settings$m[i],
+    seed = 2026
+  )
+}
+
+names(results) <- settings$setting
+
+results
 ```
-Here, p_max = 2 means the search evaluates models up to dimension two, and q = 0.5 specifies the retention fraction.
-
-## Examining the Results
-
-We can use the summary and plotting methods to examine the search results.
 
 ```{r}
-summary(result)
+## Comparing Simulation Results
+
+comparison <- data.frame(
+  Setting = names(results),
+  q = settings$q,
+  m = settings$m,
+  Models_Evaluated = sapply(results, function(x) {
+    sum(lengths(x$group))
+  }),
+  Models_Retained = sapply(results, function(x) {
+    sum(lengths(x$selected_group))
+  }),
+  Best_AIC = sapply(results, function(x) {
+    min(unlist(x$criteria))
+  }),
+  Completed_Depth = sapply(results, function(x) {
+    x$meta$completed_depth
+  })
+)
+
+comparison
 ```
 ```{r}
-plot(result)
-```
+## Model-Size Distribution
 
-We can also extract the candidate models into a data frame.
+model_size_distribution <- do.call(
+  rbind,
+  lapply(seq_along(results), function(i) {
+    data.frame(
+      Setting = names(results)[i],
+      Model_Size = seq_along(results[[i]]$selected_group),
+      Models_Retained = lengths(results[[i]]$selected_group)
+    )
+  })
+)
+
+model_size_distribution
+
+```
 
 ```{r}
-extract_models(result)
+jaccard_summary <- data.frame(
+  Setting = names(results),
+  Mean_Jaccard_Distance = NA_real_
+)
+
+for (i in seq_along(results)) {
+
+  models <- extract_models(results[[i]])
+
+  # Keep only retained models
+ models <- models[models$selected, ]
+
+  # Convert predictor lists into character vectors
+  predictor_sets <- lapply(models$predictors, function(x) {
+    strsplit(as.character(x), ",")[[1]]
+  })
+
+  # Calculate pairwise Jaccard distances
+  pairs <- combn(seq_along(predictor_sets), 2)
+
+  distances <- apply(pairs, 2, function(pair) {
+    a <- predictor_sets[[pair[1]]]
+    b <- predictor_sets[[pair[2]]]
+
+    1 - length(intersect(a, b)) / length(union(a, b))
+  })
+
+  jaccard_summary$Mean_Jaccard_Distance[i] <- mean(distances)
+}
+
+jaccard_summary
 ```
-This provides a convenient way to inspect the candidate models, their dimensions, evaluation criteria, and retention status.
+
+```{r}
+## AIC-Based Rashomon Subsets
+
+aic_tolerance <- 2
+
+rashomon_results <- lapply(results, function(result) {
+
+  models <- extract_models(result)
+
+  best_aic <- min(models$criterion)
+
+  rashomon <- models[
+    models$criterion <= best_aic + aic_tolerance,
+  ]
+
+  rashomon$delta_AIC <- rashomon$criterion - best_aic
+
+  rashomon
+})
+
+names(rashomon_results) <- names(results)
+
+rashomon_results
+```
+
+```{r}
+## Recovery of True Signal Blocks
+
+signal_blocks <- list(
+  Block_1 = 1:3,
+  Block_2 = 4:6,
+  Block_3 = 7:9
+)
+
+block_recovery <- do.call(
+  rbind,
+  lapply(names(rashomon_results), function(setting) {
+
+    models <- rashomon_results[[setting]]
+
+    do.call(rbind, lapply(seq_len(nrow(models)), function(i) {
+
+      predictors <- as.integer(
+        strsplit(models$predictors[i], ",")[[1]]
+      )
+
+      recovered <- sapply(signal_blocks, function(block) {
+        any(predictors %in% block)
+      })
+
+      data.frame(
+        Setting = setting,
+        Model = models$predictors[i],
+        Blocks_Recovered = sum(recovered),
+        Block_1 = recovered["Block_1"],
+        Block_2 = recovered["Block_2"],
+        Block_3 = recovered["Block_3"],
+        All_Blocks_Recovered = all(recovered)
+      )
+    }))
+  })
+)
+
+block_recovery
+```
+## Simulation Study Results and Interpretation
+
+The simulation contained 250 observations and 12 predictors organized into three strongly correlated signal blocks and three additional noise predictors. The response was generated using all three underlying signals. Because predictors within each block were strongly correlated, multiple predictor combinations could represent similar underlying information.
+
+Three SPIDER configurations were compared. All three completed the search through dimension three. The Narrow configuration evaluated 21 models and retained 5, the Moderate configuration evaluated 62 and retained 16, and the Broad configuration evaluated 87 and retained 33. The Broad configuration found the lowest AIC (779.7338), compared with 823.1374 for Moderate and 828.8488 for Narrow.
+
+The mean pairwise Jaccard distances were 0.7333, 0.8022, and 0.8622 for Narrow, Moderate, and Broad, respectively. This indicates that the broader configuration retained a more diverse collection of predictor combinations.
+
+Using an AIC tolerance of 2, each configuration produced one model in its final Rashomon subset. The Narrow model selected predictors 2, 4, and 6, while the Moderate model selected predictors 2, 3, and 5. Both recovered predictors from the first two signal blocks but missed the third. The Broad model selected predictors 2, 5, and 9, recovering all three underlying signal blocks.
+
+Overall, broader exploration evaluated and retained more candidate models, produced greater model diversity, and recovered all three signal blocks in this simulation. Narrower exploration used fewer model evaluations but missed one underlying signal block. These findings illustrate a trade-off between computational effort and exploration. Because this is one simulated dataset, the results do not establish that the Broad configuration will always perform better.
