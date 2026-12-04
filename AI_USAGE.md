@@ -18,3 +18,11 @@ AI assistance was used for: Debugging faulty code in model development Fixing te
 ## AI Suggestion Examples
 
 We added a reproducible test for spider_rank_weighted() using set.seed(42). With m = 2 and gamma = 2000, we expected two distinct two-predictor models. We checked that the output contained exactly two rows and that both remained after removing duplicates. Both checks passed.
+
+ChatGPT suggested adding a stability analysis feature that repeatedly runs SPIDER on random subsamples of the data and calculates how frequently each predictor appears in selected models.
+We implemented spider_stability() and a corresponding plot.spider_stability()
+We added tests for output structure, selection frequencies, reproducibility, and the plotting method. We also corrected the predictor naming behavior when the input matrix did not have column names.
+
+ChatGPT helped interpret package-check notes and suggested using graphics::barplot() to explicitly reference the graphics function and adding the submission folder to .Rbuildignore.
+We updated the plotting method and excluded the submission folder from the package build while keeping it in the GitHub repository.
+We reran devtools::check() and confirmed that the package finished with zero errors, zero warnings, and zero notes.
