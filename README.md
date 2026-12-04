@@ -14,7 +14,7 @@ You can install the package from GitHub using:
 install.packages("devtools")
 
  Install spider from GitHub
-devtools::install_github("saragwright/Final-Project-Group-1")
+devtools::install_github("AU-R-Programming/Final-Project-Group-1")
 
 ## Usage
 
