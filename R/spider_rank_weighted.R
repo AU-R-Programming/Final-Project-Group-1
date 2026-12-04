@@ -94,7 +94,9 @@ spider_rank_weighted <- function(
     # 2. Prepare the predictor names and data
 
     p <- ncol(X)
-
+    if (evaluation_budget < p) {
+      stop("The evaluation budget is too small to evaluate all singleton predictors.")
+    }
     predictor_names <- paste0("X", seq_len(p))
     colnames(X) <- predictor_names
 
@@ -162,15 +164,8 @@ spider_rank_weighted <- function(
       storage.mode(group_1) <- "integer"
 
       criteria_1 <- numeric(p)
-      n_singletons <- min(p, evaluation_budget)
-
-      for (j in seq_len(n_singletons)) {
+      for (j in seq_len(p)) {
         criteria_1[j] <- evaluate_subset(j)
-      }
-      if (n_singletons < p) {
-        stop(
-          "The evaluation budget is too small to evaluate all singleton predictors."
-        )
       }
 
       # 5. Screen predictors using the q-quantile
@@ -444,8 +439,7 @@ spider_rank_weighted <- function(
         )
       )
 
-      class(result) <- "spider_rank_weighted"
-
+      class(result) <- c("spider_rank_weighted", "spider")
       return(result)
 }
 
