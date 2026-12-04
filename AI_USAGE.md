@@ -15,5 +15,10 @@ Reviewing code and helping identify potential errors.
 
 ## Fionn Mulrooney
 
+https://chatgpt.com/share/6b130d48-9034-83e9-9db8-49e60163d0a0
+
+AI assistance was used for:
+Debugging faulty code in model development
+Fixing testing code to ensure accurate results
 
 # AI Suggestion Examples
