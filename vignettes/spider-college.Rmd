@@ -24,63 +24,180 @@ This vignette demonstrates how to apply the SPIDER algorithm to a real dataset. 
 
 # Preparing the Data
 
-The College dataset contains information about 777 colleges. Our response variable is `Outstate`, which represents out-of-state tuition.
-
+The College dataset contains information about 777 colleges. Outstate tuition is used as the response variable. Observations containing missing values are removed before splitting the data. Numeric predictors are retained, and the categorical Private variable is converted into a dummy variable using model.matrix(). The data are divided into an 80% training set and a 20% testing set using a fixed random seed. SPIDER is applied only to the training data to avoid using the test data during model selection.
 ```{r college-data}
-data("College", package = "ISLR")
+# Load College data
+data("College", package = "ISLR2")
 
+# Remove observations with missing values
+College <- College[complete.cases(College), ]
+
+# Create response variable
 y <- College$Outstate
 
-numeric_variables <- vapply(College, is.numeric, logical(1))
-numeric_variables["Outstate"] <- FALSE
+# Create numeric design matrix
+# The Private factor is converted into a dummy variable
+X <- model.matrix(Outstate ~ ., data = College)[, -1]
 
-X <- as.matrix(College[, numeric_variables])
+# Reproducible 80/20 train-test split
+set.seed(2026)
 
-dim(X)
-head(X)
+train_id <- sample(
+  seq_len(nrow(College)),
+  size = floor(0.80 * nrow(College))
+)
+
+test_id <- setdiff(seq_len(nrow(College)), train_id)
+
+# Separate training and testing data
+X_train <- X[train_id, , drop = FALSE]
+X_test <- X[test_id, , drop = FALSE]
+
+y_train <- y[train_id]
+y_test <- y[test_id]
+
+dim(X_train)
+dim(X_test)
 ```
-
-We use the numeric variables other than `Outstate` as predictors. This ensures that the response variable is not accidentally included among the predictors.
 
 # Running SPIDER
 
 We apply SPIDER with a maximum model dimension of two and a retention fraction of 0.5.
-
-```{r spider-analysis}
+```{r}
 college_result <- spider(
-  y = y,
-  X = X,
-  p_max = 2,
+  y = y_train,
+  X = X_train,
+  p_max = 3,
   q = 0.5,
   m = 50,
   seed = 2026
 )
 
 print(college_result)
-```
 
-# Examining the Results
-
-We can summarize the results to see how many candidate models were evaluated and retained at each dimension.
-
-```{r spider-summary}
-summary(college_result)
-```
-
-We can also visualize the results.
-
-```{r spider-plot}
-plot(college_result)
-```
-
-Finally, we extract the candidate models into a data frame.
-
-```{r extract-models}
+# Extract all evaluated models
 college_models <- extract_models(college_result)
 
 head(college_models)
 ```
+# Create AIC Rashomon Subset
 
-# Conclusion
+```{r}
+aic_tolerance <- 2
 
-This example demonstrates how the SPIDER algorithm can be applied to real college data. The algorithm screens individual predictors, generates candidate models, evaluates them using AIC, and retains models according to the specified retention threshold.
+best_aic <- min(college_models$criterion)
+
+college_rashomon <- college_models[
+  college_models$criterion <= best_aic + aic_tolerance,
+]
+
+college_rashomon$delta_AIC <-
+  college_rashomon$criterion - best_aic
+
+college_rashomon
+```
+# Refit Model and Calculate Test RMSE
+
+```{r}
+# Convert training and test predictors to data frames
+train_data <- data.frame(
+  Outstate = y_train,
+  X_train
+)
+
+test_data <- as.data.frame(X_test)
+
+# Identify the predictors in the Rashomon model
+predictor_indices <- as.integer(
+  strsplit(college_rashomon$predictors[1], ",")[[1]]
+)
+
+predictor_names <- colnames(X_train)[predictor_indices]
+
+# Refit using the complete training data
+college_fit <- lm(
+  reformulate(predictor_names, response = "Outstate"),
+  data = train_data
+)
+
+# Predict on the test data
+college_predictions <- predict(
+  college_fit,
+  newdata = test_data
+)
+
+# Calculate test RMSE
+college_rmse <- sqrt(mean(
+  (y_test - college_predictions)^2
+))
+
+college_rmse
+```
+
+# Creating predictor frequency table
+
+```{r}
+predictor_frequency <- data.frame(
+  Predictor = predictor_names,
+  Frequency = 1
+)
+
+predictor_frequency
+```
+# Test Performance Table
+
+```{r}
+college_performance <- data.frame(
+  Model = college_rashomon$predictors,
+  Predictors = paste(predictor_names, collapse = ", "),
+  AIC = college_rashomon$criterion,
+  Delta_AIC = college_rashomon$delta_AIC,
+  Test_RMSE = college_rmse
+)
+
+college_performance
+```
+# Creating plots
+
+```{r}
+barplot(
+  college_performance$Test_RMSE,
+  names.arg = "Final Rashomon Model",
+  main = "College Data: Test-Set RMSE",
+  ylab = "Test RMSE",
+  col = "lightblue"
+)
+
+# Dimension vs AIC plot
+
+plot(
+  college_models$dimension,
+  college_models$criterion,
+  xlab = "Model Dimension",
+  ylab = "AIC",
+  main = "College Data: AIC by Model Dimension",
+  pch = 19,
+  col = "blue"
+)
+
+#Predictor Inclusion Figure
+
+barplot(
+  predictor_frequency$Frequency,
+  names.arg = predictor_frequency$Predictor,
+  las = 2,
+  main = "Predictor Inclusion in the Final Rashomon Model",
+  ylab = "Number of Models",
+  col = "lightblue"
+)
+```
+
+# Interpretation and Limitations
+
+SPIDER evaluated candidate models using the training data and retained models across three dimensions. The final AIC Rashomon subset, defined using a tolerance of ΔAIC ≤ 2, contained one model: PrivateYes, Room.Board, and Expend. This model had an AIC of 11,344.84 and a test-set RMSE of approximately 2,427.
+
+The predictor-frequency results show that these three predictors appeared in the only model meeting the AIC cutoff. Because the Rashomon subset contained only one model, there was no opportunity to compare predictor overlap or calculate meaningful pairwise Jaccard diversity among competitive models.
+
+The test RMSE provides an estimate of prediction error on observations that were not used to fit or select the model. These results show that SPIDER identified a competitive model for this particular train/test split. They do not establish that this model is uniquely correct, that its predictors cause differences in tuition, or that the same model would be selected with a different sample or split.
+
+The analysis also illustrates that the presence of a Rashomon effect depends on the data and the chosen AIC tolerance. In this analysis, the specified tolerance produced only one qualifying model, so the results do not demonstrate multiple similarly performing models with different predictor compositions.

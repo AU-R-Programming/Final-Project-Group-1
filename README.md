@@ -67,3 +67,38 @@ For additional information about the function and its arguments, run:
 
 Additional methods include print(), summary(), plot(), and extract_models().
 
+## Stability Analysis (Bonus Feature)
+
+The package includes a stability analysis feature that evaluates how consistently predictors are selected across repeated subsamples of the data.
+
+The `spider_stability()` function repeatedly runs the SPIDER algorithm on randomly selected subsets of observations and calculates the selection frequency of each predictor.
+
+### Example
+
+```r
+set.seed(123)
+
+X <- matrix(rnorm(200 * 6), nrow = 200, ncol = 6)
+colnames(X) <- paste0("X", 1:6)
+
+y <- 2 * X[, 1] + 1.5 * X[, 2] + rnorm(200)
+
+stability <- spider_stability(
+  y = y,
+  X = X,
+  n_repeats = 20,
+  sample_prop = 0.8,
+  p_max = 2,
+  q = 0.5,
+  seed = 123
+)
+
+stability$predictor_summary
+
+plot(stability)
+```
+
+Selection frequency measures the proportion of repeated runs in which a predictor appeared in at least one retained model. Higher frequencies indicate more consistent selection across the subsamples.
+
+The analysis also supports reproducibility through a user-specified random seed.
+
