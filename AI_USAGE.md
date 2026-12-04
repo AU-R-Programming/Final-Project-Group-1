@@ -11,6 +11,7 @@ Understanding the SPIDER algorithm specification. Explaining R programming conce
 ## Fionn Mulrooney
 
 <https://chatgpt.com/share/6b130d48-9034-83e9-9db8-49e60163d0a0>
+https://chatgpt.com/share/6b1314f7-e428-83e9-89c9-d85cead9ee51
 
 AI assistance was used for: Debugging faulty code in model development Fixing testing code to ensure accurate results
 

@@ -107,6 +107,9 @@ The results are based on particular simulated data and one train-test split of t
 
 # Bug Reporting
 
+- Failed model fits. When all ten two-predictor models failed to fit, rank-weighted SPIDER counted the attempts toward its evaluation budget but dropped them from the results. We corrected the function so it records each failed pair with an infinite score and zero weight. A regression test confirmed that all ten attempts appeared in the results and none advanced to the next stage.
+
+- Rank-weighted selection at an extreme setting. We tested gamma = 2000, a setting that strongly favors the highest-ranked model, to check whether the selection procedure could still return two distinct two-predictor models. It did, and all nine checks in that test run passed.
 
 # Division of Labor
 
