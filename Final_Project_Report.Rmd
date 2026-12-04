@@ -111,7 +111,6 @@ The results are based on particular simulated data and one train-test split of t
 
 # Bug Reporting
 
-Potential bugs or issues with the package can be reported through the Issues tab of our public GitHub repository.
 
 # Division of Labor
 
