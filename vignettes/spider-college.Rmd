@@ -213,6 +213,27 @@ barplot(
   col = "lightblue"
 )
 ```
+## Stability Analysis
+
+We now examine how consistently SPIDER identifies predictors across
+repeated training samples.
+
+```{r college-stability}
+set.seed(2026)
+
+college_stability <- spider_stability(
+  y = y_train,
+  X = X_train,
+  n_repeats = 20,
+  sample_prop = 0.8,
+  p_max = 3,
+  q = 0.5,
+  m = 50,
+  seed = 2026
+)
+
+college_stability$predictor_summary
+```
 
 # Interpretation and Limitations
 

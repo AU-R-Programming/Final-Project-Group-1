@@ -101,6 +101,10 @@ Under this equal computational budget, the baseline completed one additional sea
 
 These results illustrate a trade-off between candidate-selection strategy and search depth. This single simulated comparison does not establish that either method will consistently outperform the other.
 
+## Stability Analysis
+
+We evaluated predictor-selection stability using 20 repeated training subsamples of the College dataset. Nine predictors appeared in selected models in all 20 repetitions, giving them selection frequencies of 1.0. The remaining eight predictors had selection frequencies of 0.0. These results suggest consistent predictor inclusion under the chosen SPIDER settings. However, stability across these subsamples does not establish that the selected predictors are universally important or causally related to college expenses.
+
 # Limitations
 
 The results are based on particular simulated data and one train-test split of the College dataset. Different data, random splits, or algorithm settings may produce different results. AIC-based model selection does not establish causal relationships, and a single model in the final Rashomon subset does not demonstrate the presence of multiple similarly performing models.
