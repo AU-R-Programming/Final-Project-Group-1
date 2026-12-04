@@ -129,8 +129,14 @@ spider_stability <- function(
       # Calculate selection frequencies
       selection_frequency <- selection_counts / n_repeats
 
+      predictor_names <- colnames(X)
+
+      if (is.null(predictor_names)) {
+        predictor_names <- paste0("X", seq_len(p))
+      }
+
       predictor_summary <- data.frame(
-        predictor = colnames(X),
+        predictor = predictor_names,
         selection_count = selection_counts,
         selection_frequency = selection_frequency
       )
@@ -153,3 +159,30 @@ spider_stability <- function(
 
       output
     }
+
+#' Plot SPIDER Predictor Stability
+#'
+#' Displays predictor selection frequencies from a
+#' SPIDER stability analysis.
+#'
+#' @param x An object returned by spider_stability().
+#' @param ... Additional plotting arguments.
+#'
+#' @return Invisibly returns the stability object.
+#' @export
+plot.spider_stability <- function(x, ...) {
+
+  results <- x$predictor_summary
+
+  barplot(
+    results$selection_frequency,
+    names.arg = results$predictor,
+    ylim = c(0, 1),
+    xlab = "Predictor",
+    ylab = "Selection Frequency",
+    main = "SPIDER Predictor Stability",
+    ...
+  )
+
+  invisible(x)
+}
