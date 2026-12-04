@@ -246,6 +246,57 @@ Using an AIC tolerance of 2, each configuration produced one model in its final 
 
 Overall, broader exploration evaluated and retained more candidate models, produced greater model diversity, and recovered all three signal blocks in this simulation. Narrower exploration used fewer model evaluations but missed one underlying signal block. These findings illustrate a trade-off between computational effort and exploration. Because this is one simulated dataset, the results do not establish that the Broad configuration will always perform better.
 
+## Implementation Bug: Lost Matrix Dimensions
+
+### Failing example
+
+During development, we encountered an issue when extracting a single selected model from a matrix of candidate models. When only one row was selected, R simplified the result into a vector instead of preserving its matrix dimensions.
+
+For example:
+
+```{r}
+models <- matrix(
+  c(1, 2, 3, 4),
+  nrow = 2,
+  byrow = TRUE
+)
+
+selected <- models[1, ]
+
+dim(selected)
+```
+
+### Incorrect behavior
+
+The result of `dim(selected)` was `NULL` because R simplified the one-row matrix into a vector. This caused problems in later operations that expected a matrix.
+
+### Underlying cause
+
+R's default matrix subsetting behavior uses `drop = TRUE`, which removes dimensions when the result has only one row or one column.
+
+### Test that exposes the bug
+
+We added a test to verify that extracting a single model preserves its matrix structure:
+
+```{r}
+models <- matrix(c(1, 2, 3, 4), nrow = 2, byrow = TRUE)
+
+selected <- models[1, , drop = FALSE]
+
+is.matrix(selected)
+dim(selected)
+```
+
+### Corrected behavior
+
+We corrected the issue by explicitly using `drop = FALSE` when subsetting model matrices:
+
+```{r}
+selected <- models[1, , drop = FALSE]
+```
+
+The result now remains a matrix with one row and two columns. This prevents dimension loss and allows later model-processing operations to work consistently.
+
 ## Stability Analysis
 
 In addition to the baseline SPIDER algorithm, we implemented a stability analysis feature. This feature repeatedly applies SPIDER to random subsamples of the observations to examine how consistently predictors appear in retained models.

@@ -341,3 +341,16 @@ test_that("summary method returns dimension information", {
   )
 
 })
+
+test_that("single-row matrix subsets preserve dimensions", {
+  models <- matrix(
+    c(1, 2, 3, 4),
+    nrow = 2,
+    byrow = TRUE
+  )
+
+  selected <- models[1, , drop = FALSE]
+
+  expect_true(is.matrix(selected))
+  expect_equal(dim(selected), c(1, 2))
+})
