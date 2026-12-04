@@ -353,19 +353,18 @@ spider_rank_weighted <- function(
               ties.method = "average"
             )
 
-            weights <- 1 / (ranks^gamma)
-            probabilities <- weights / sum(weights)
-
             n_to_keep <- min(m, length(valid_rows))
+            remaining <- seq_along(valid_rows)
+            selected_rows <- integer(n_to_keep)
 
-            selected_valid <- sample(
-              seq_along(valid_rows),
-              size = n_to_keep,
-              replace = FALSE,
-              prob = probabilities
-            )
+            for (draw in seq_len(n_to_keep)) {
+              log_ranks <- log(ranks[remaining])
+              weights <- exp(-gamma * (log_ranks - min(log_ranks)))
 
-            selected_rows <- valid_rows[selected_valid]
+              pick <- sample.int(length(remaining), size = 1L, prob = weights)
+              selected_rows[draw] <- valid_rows[remaining[pick]]
+              remaining <- remaining[-pick]
+            }
 
             candidate_matrix <- candidate_matrix[
               selected_rows, , drop = FALSE
